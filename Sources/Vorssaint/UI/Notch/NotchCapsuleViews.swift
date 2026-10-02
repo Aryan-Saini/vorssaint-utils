@@ -424,9 +424,9 @@ private struct NotchCapsuleCompanionMark: View {
             let side = CapsuleLayout.artworkSide(geometry)
             NotchMusicCover(artwork: music.artwork, side: side, radius: side / 2, source: music.playback?.track)
         case .calendar:
-            if let countdown = calendar.countdown {
+            if let stack = calendar.stack {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    NotchCapsuleCalendarStrip.clockMark(countdown, now: context.date)
+                    NotchCapsuleCalendarStrip.clockMark(stack, stack.shown(at: context.date), now: context.date)
                 }
             }
         case .timer, .keepAwake, .watch:
@@ -566,7 +566,8 @@ struct NotchCapsuleWatchStrip: View {
 
 /// The next timed event, or the one under way: its color and title, and
 /// the countdown with the time it starts or ends. An optional Join control
-/// opens the meeting without expanding the island.
+/// opens the meeting without expanding the island. More events add their
+/// dots and a "+1", as the strip beside the camera shows them.
 struct NotchCapsuleCalendarStrip: View {
     @ObservedObject var service: NotchService
     let size: CGSize
@@ -582,16 +583,17 @@ struct NotchCapsuleCalendarStrip: View {
     var body: some View {
         // An event ending moves the countdown on, or clears it, before the
         // strip has left.
-        NotchStripHold(calendar.countdown, shows: service.compactActivity == .calendar) { content($0) }
+        NotchStripHold(calendar.stack, shows: service.compactActivity == .calendar) { content($0) }
     }
 
-    @ViewBuilder private func content(_ countdown: NotchCalendarCountdown?) -> some View {
-        if let countdown {
+    @ViewBuilder private func content(_ stack: NotchCalendarStack?) -> some View {
+        if let stack {
             let companion = service.compactCompanion
             TimelineView(.periodic(from: .now, by: 1)) { context in
+                let countdown = stack.shown(at: context.date)
                 let title = CapsuleLayout.calendarTitle(countdown, language: l10n.language)
                 let remaining = NotchCalendarSupport.countdownText(until: countdown.target, now: context.date)
-                let showsJoin = joinButton && countdown.event.meetingURL != nil
+                let showsJoin = joinButton && stack.first.event.meetingURL != nil
                 NotchCapsuleRow(size: size, geometry: geometry,
                                 leading: companion == .music ? CapsuleLayout.artworkInset(geometry) : CapsuleLayout.endPadding) {
                     if let companion {
@@ -600,19 +602,22 @@ struct NotchCapsuleCalendarStrip: View {
                         HStack(spacing: CapsuleLayout.markGap(.calendar)) {
                             NotchCapsuleCompanionMark(companion: companion, geometry: geometry)
                             if showsJoin { joinControl }
-                            Self.clockMark(countdown, now: context.date)
+                            Self.clockMark(stack, countdown, now: context.date)
                         }
                     } else {
                         HStack(spacing: CapsuleLayout.spacing) {
-                            Self.dot(countdown.event)
+                            NotchCalendarStrip.dots(stack, shown: countdown, side: CapsuleLayout.calendarDotSide)
                             Text(title).capsuleTitle().truncationMode(.tail)
+                                .id(countdown.event.id).transition(.opacity)
+                            if stack.others > 0 { NotchCalendarStrip.badge(stack.others) }
                             if showsJoin { joinControl }
                             // The time left keeps its place; the start or end time
                             // beside it gives way first when the bar is short.
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: CapsuleLayout.markSpacing) {
                                     Self.clock(remaining, ongoing: countdown.ongoing)
-                                    Text(NotchCalendarSupport.timeText(countdown, locale: l10n.language.formattingLocale()))
+                                    Text(NotchCalendarSupport.stackTimeText(stack, shown: countdown, then: text.then,
+                                                                            locale: l10n.language.formattingLocale()))
                                         .font(Font(CapsuleLayout.smallFont as CTFont))
                                         .foregroundStyle(.white.opacity(0.55))
                                         .lineLimit(1).fixedSize()
@@ -624,8 +629,12 @@ struct NotchCapsuleCalendarStrip: View {
                         }
                     }
                 }
+                .animation(.easeInOut(duration: 0.3), value: countdown.event.id)
                 .modifier(NotchCapsuleCalendarAccessibility(
-                    label: "\(countdown.ongoing ? text.ongoing : text.next): \(title)",
+                    label: "\(countdown.ongoing ? text.ongoing : text.next): "
+                        + ([countdown] + stack.countdowns.filter { $0 != countdown })
+                            .map { CapsuleLayout.calendarTitle($0, language: l10n.language) }
+                            .joined(separator: ", "),
                     value: NotchCalendarSupport.countdownAccessibilityText(
                         until: countdown.target, now: context.date, locale: l10n.language.formattingLocale()),
                     hint: FeatureStrings.notch(l10n.language).open,
@@ -643,18 +652,12 @@ struct NotchCapsuleCalendarStrip: View {
         }
     }
 
-    /// The event's dot and its countdown, as a pair shows the event.
-    static func clockMark(_ countdown: NotchCalendarCountdown, now: Date) -> some View {
+    /// The events' dots and the countdown, as a pair shows them.
+    static func clockMark(_ stack: NotchCalendarStack, _ countdown: NotchCalendarCountdown, now: Date) -> some View {
         HStack(spacing: CapsuleLayout.markSpacing) {
-            dot(countdown.event)
+            NotchCalendarStrip.dots(stack, shown: countdown, side: CapsuleLayout.calendarDotSide)
             clock(NotchCalendarSupport.countdownText(until: countdown.target, now: now), ongoing: countdown.ongoing)
         }
-    }
-
-    private static func dot(_ event: NotchCalendarEvent) -> some View {
-        Circle().fill(event.color.color)
-            .frame(width: CapsuleLayout.calendarDotSide, height: CapsuleLayout.calendarDotSide)
-            .overlay { Circle().strokeBorder(.white.opacity(0.5), lineWidth: 0.5) }
     }
 
     /// Time left in an event under way takes the agenda's "happening now"

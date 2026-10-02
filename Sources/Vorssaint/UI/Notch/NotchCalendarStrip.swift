@@ -8,7 +8,9 @@ import SwiftUI
 /// two useful wings. Paired with another activity, that activity's mark
 /// takes the title's side and the event keeps its dot and clock. A Join
 /// control sits with the clock when Settings asks for one and the event
-/// carries a Teams, Zoom or Google Meet link.
+/// carries a Teams, Zoom or Google Meet link. With more than one countdown,
+/// every event adds its dot and a "+1" follows the title; events starting
+/// together take turns, and a later one is named by its time beside the clock.
 struct NotchCalendarStrip: View {
     @ObservedObject var service: NotchService
     /// Where the island draws it: its own strip as of the last update, or
@@ -25,27 +27,29 @@ struct NotchCalendarStrip: View {
     var body: some View {
         // An event ending moves the countdown on, or clears it, before the
         // strip has left.
-        NotchStripHold(calendar.countdown, shows: service.compactActivity == .calendar) { content($0) }
+        NotchStripHold(calendar.stack, shows: service.compactActivity == .calendar) { content($0) }
     }
 
-    @ViewBuilder private func content(_ countdown: NotchCalendarCountdown?) -> some View {
-        if let countdown {
+    @ViewBuilder private func content(_ stack: NotchCalendarStack?) -> some View {
+        if let stack {
             TimelineView(.periodic(from: .now, by: 1)) { context in
+                let countdown = stack.shown(at: context.date)
                 let displayTitle = Self.displayTitle(countdown.event, untitled: text.untitled)
                 let remaining = NotchCalendarSupport.countdownText(until: countdown.target, now: context.date)
-                let showsJoin = joinButton && countdown.event.meetingURL != nil
+                let showsJoin = joinButton && stack.first.event.meetingURL != nil
                 Group {
                     if let companion = service.compactCompanion, geometry.compactActivityWingWidth > 0 {
-                        paired(countdown, companion: companion, title: displayTitle, remaining: remaining,
+                        paired(stack, countdown, companion: companion, title: displayTitle, remaining: remaining,
                                now: context.date, showsJoin: showsJoin)
                     } else if usesFullRow {
-                        soloFullRow(countdown, title: displayTitle, remaining: remaining, now: context.date,
+                        soloFullRow(stack, countdown, title: displayTitle, remaining: remaining, now: context.date,
                                     showsJoin: showsJoin)
                     } else {
-                        soloWings(countdown, title: displayTitle, remaining: remaining, now: context.date,
+                        soloWings(stack, countdown, title: displayTitle, remaining: remaining, now: context.date,
                                   showsJoin: showsJoin)
                     }
                 }
+                .animation(.easeInOut(duration: 0.3), value: countdown.event.id)
                 .buttonStyle(.plain)
                 .padding(.horizontal, geometry.compactActivityHorizontalPadding)
                 .padding(.top, geometry.compactActivityTopPadding)
@@ -54,9 +58,12 @@ struct NotchCalendarStrip: View {
         }
     }
 
-    private func countdownAccessibility(_ countdown: NotchCalendarCountdown, title: String,
-                                        now: Date, showsJoin: Bool) -> NotchCountdownAccessibility {
-        NotchCountdownAccessibility(label: "\(countdown.ongoing ? text.ongoing : text.next): \(title)",
+    private func countdownAccessibility(_ stack: NotchCalendarStack, _ countdown: NotchCalendarCountdown,
+                                        title: String, now: Date, showsJoin: Bool) -> NotchCountdownAccessibility {
+        // VoiceOver reads every event at once rather than whichever has its turn.
+        let titles = ([countdown] + stack.countdowns.filter { $0 != countdown })
+            .map { Self.displayTitle($0.event, untitled: text.untitled) }
+        return NotchCountdownAccessibility(label: "\(countdown.ongoing ? text.ongoing : text.next): \(titles.joined(separator: ", "))",
                                     value: NotchCalendarSupport.countdownAccessibilityText(
                                         until: countdown.target, now: now, locale: l10n.language.formattingLocale()),
                                     hint: FeatureStrings.notch(l10n.language).open, help: title,
@@ -67,45 +74,44 @@ struct NotchCalendarStrip: View {
     private var rowInset: CGFloat { max(10, geometry.compactActivityEdgeInset(boxHeight: 9, radius: 0)) }
 
     /// One row below the camera: title opens Calendar, Join opens the meeting.
-    @ViewBuilder private func soloFullRow(_ countdown: NotchCalendarCountdown, title: String, remaining: String,
-                                          now: Date, showsJoin: Bool) -> some View {
+    @ViewBuilder private func soloFullRow(_ stack: NotchCalendarStack, _ countdown: NotchCalendarCountdown,
+                                          title: String, remaining: String, now: Date,
+                                          showsJoin: Bool) -> some View {
         Group {
             if showsJoin {
                 HStack(spacing: 6) {
                     Button { service.openCountdownEvent() } label: {
                         HStack(spacing: 6) {
-                            Self.dot(countdown.event)
-                            Text(title)
-                                .font(.system(size: 11, weight: .semibold))
-                                .lineLimit(1).truncationMode(.tail)
+                            Self.dots(stack, shown: countdown)
+                            Self.title(title, id: countdown.event.id)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                            if stack.others > 0 { Self.badge(stack.others) }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                     }
-                    .modifier(countdownAccessibility(countdown, title: title, now: now, showsJoin: false))
+                    .modifier(countdownAccessibility(stack, countdown, title: title, now: now, showsJoin: false))
                     joinControl
                     Button { service.openCountdownEvent() } label: {
                         Self.clock(remaining, ongoing: countdown.ongoing)
                             .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
                     }
-                    .modifier(countdownAccessibility(countdown, title: title, now: now, showsJoin: true))
+                    .modifier(countdownAccessibility(stack, countdown, title: title, now: now, showsJoin: true))
                 }
             } else {
                 Button { service.openCountdownEvent() } label: {
                     HStack(spacing: 6) {
-                        Self.dot(countdown.event)
-                        Text(title)
-                            .font(.system(size: 11, weight: .semibold))
-                            .lineLimit(1).truncationMode(.tail)
+                        Self.dots(stack, shown: countdown)
+                        Self.title(title, id: countdown.event.id)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        if stack.others > 0 { Self.badge(stack.others) }
                         Self.clock(remaining, ongoing: countdown.ongoing)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
-                .modifier(countdownAccessibility(countdown, title: title, now: now, showsJoin: false))
+                .modifier(countdownAccessibility(stack, countdown, title: title, now: now, showsJoin: false))
             }
         }
         .padding(.horizontal, rowInset)
@@ -115,16 +121,15 @@ struct NotchCalendarStrip: View {
 
     /// Title left of the camera, clock (and Join) on the right as siblings so
     /// neither click steals the other.
-    private func soloWings(_ countdown: NotchCalendarCountdown, title: String, remaining: String,
-                           now: Date, showsJoin: Bool) -> some View {
+    private func soloWings(_ stack: NotchCalendarStack, _ countdown: NotchCalendarCountdown, title: String,
+                           remaining: String, now: Date, showsJoin: Bool) -> some View {
         let inset = geometry.compactActivityEdgeInset(boxHeight: 9, radius: 0)
         return HStack(spacing: 0) {
             Button { service.openCountdownEvent() } label: {
                 HStack(spacing: NotchCalendarSupport.stripTitleSpacing) {
-                    Self.dot(countdown.event)
-                    Text(title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .lineLimit(1).truncationMode(.tail)
+                    Self.dots(stack, shown: countdown)
+                    Self.title(title, id: countdown.event.id)
+                    if stack.others > 0 { Self.badge(stack.others) }
                 }
                 .padding(.leading, inset)
                 .frame(width: geometry.compactActivityWingWidth, height: geometry.compactActivityContentHeight,
@@ -132,7 +137,7 @@ struct NotchCalendarStrip: View {
                 .clipped()
                 .contentShape(Rectangle())
             }
-            .modifier(countdownAccessibility(countdown, title: title, now: now, showsJoin: false))
+            .modifier(countdownAccessibility(stack, countdown, title: title, now: now, showsJoin: false))
             Color.clear.frame(width: geometry.compactActivityCameraGap)
             HStack(spacing: NotchCalendarSupport.stripJoinSpacing) {
                 if showsJoin { joinControl }
@@ -140,7 +145,8 @@ struct NotchCalendarStrip: View {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: NotchCalendarSupport.stripClockSpacing) {
                             Self.clock(remaining, ongoing: countdown.ongoing)
-                            Text(NotchCalendarSupport.timeText(countdown, locale: l10n.language.formattingLocale()))
+                            Text(NotchCalendarSupport.stackTimeText(stack, shown: countdown, then: text.then,
+                                                                    locale: l10n.language.formattingLocale()))
                                 .font(.system(size: 11, weight: .medium)).monospacedDigit()
                                 .foregroundStyle(.white.opacity(0.55))
                                 .fixedSize()
@@ -150,7 +156,7 @@ struct NotchCalendarStrip: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .modifier(countdownAccessibility(countdown, title: title, now: now, showsJoin: showsJoin))
+                .modifier(countdownAccessibility(stack, countdown, title: title, now: now, showsJoin: showsJoin))
             }
             .padding(.trailing, inset)
             .frame(width: geometry.compactActivityWingWidth, height: geometry.compactActivityContentHeight,
@@ -162,8 +168,9 @@ struct NotchCalendarStrip: View {
 
     /// Both sides sit at the ends, as a timer's pair does, and each opens
     /// its own page. Below a crowded notch the row splits the same way.
-    private func paired(_ countdown: NotchCalendarCountdown, companion: NotchCompactActivity, title: String,
-                        remaining: String, now: Date, showsJoin: Bool) -> some View {
+    private func paired(_ stack: NotchCalendarStack, _ countdown: NotchCalendarCountdown,
+                        companion: NotchCompactActivity, title: String, remaining: String, now: Date,
+                        showsJoin: Bool) -> some View {
         let footer = geometry.compactActivityUsesFooter
         let markInset = NotchCompanionMark.inset(companion, geometry: geometry)
         return HStack(spacing: 0) {
@@ -184,11 +191,11 @@ struct NotchCalendarStrip: View {
             HStack(spacing: NotchCalendarSupport.stripJoinSpacing) {
                 if showsJoin { joinControl }
                 Button { service.openCountdownEvent() } label: {
-                    Self.clockMark(countdown, remaining: remaining)
+                    Self.clockMark(stack, countdown, remaining: remaining)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
-                .modifier(countdownAccessibility(countdown, title: title, now: now, showsJoin: showsJoin))
+                .modifier(countdownAccessibility(stack, countdown, title: title, now: now, showsJoin: showsJoin))
             }
             .padding(.trailing, footer ? rowInset : geometry.compactActivityEdgeInset(boxHeight: 9, radius: 0))
             .frame(width: geometry.compactActivityWingWidth, height: geometry.compactActivityContentHeight,
@@ -208,17 +215,51 @@ struct NotchCalendarStrip: View {
         return title.isEmpty ? untitled : title
     }
 
-    /// The event's dot and its clock, as the island draws them beside another activity.
-    static func clockMark(_ countdown: NotchCalendarCountdown, remaining: String) -> some View {
+    /// The events' dots and the clock, as the island draws them beside another activity.
+    static func clockMark(_ stack: NotchCalendarStack, _ countdown: NotchCalendarCountdown,
+                          remaining: String) -> some View {
         HStack(spacing: NotchCalendarSupport.stripClockSpacing) {
-            dot(countdown.event)
+            dots(stack, shown: countdown)
             clock(remaining, ongoing: countdown.ongoing)
         }
     }
 
-    private static func dot(_ event: NotchCalendarEvent) -> some View {
-        Circle().fill(event.color.color).frame(width: NotchCalendarSupport.stripDotWidth,
-                                               height: NotchCalendarSupport.stripDotWidth)
+    /// One dot per countdown, up to three, the shown event's in front.
+    static func dots(_ stack: NotchCalendarStack, shown: NotchCalendarCountdown,
+                     side: CGFloat = NotchCalendarSupport.stripDotWidth) -> some View {
+        let rest = stack.countdowns.filter { $0 != shown }
+        let events = ([shown] + rest).prefix(NotchCalendarSupport.stackDotLimit).map(\.event)
+        return HStack(spacing: -NotchCalendarSupport.stackDotOverlap) {
+            ForEach(Array(events.enumerated()), id: \.offset) { index, event in
+                dot(event, side: side)
+                    .overlay { if index > 0 { Circle().stroke(.black, lineWidth: 1) } }
+                    .zIndex(Double(-index))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// A title that fades into the next event's when they take turns.
+    private static func title(_ title: String, id: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .lineLimit(1).truncationMode(.tail)
+            .id(id)
+            .transition(.opacity)
+    }
+
+    /// "+1": how many more events count down than the one shown.
+    static func badge(_ others: Int) -> some View {
+        Text("+\(others)")
+            .font(Font(NotchCapsuleLayout.calendarBadgeFont as CTFont))
+            .padding(.horizontal, NotchCapsuleLayout.calendarBadgePadding)
+            .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .fixedSize()
+            .accessibilityHidden(true)
+    }
+
+    private static func dot(_ event: NotchCalendarEvent, side: CGFloat = NotchCalendarSupport.stripDotWidth) -> some View {
+        Circle().fill(event.color.color).frame(width: side, height: side)
             .overlay { Circle().strokeBorder(.white.opacity(0.5), lineWidth: 0.5) }
             .accessibilityHidden(true)
     }
