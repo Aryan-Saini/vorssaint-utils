@@ -1815,6 +1815,9 @@ def main():
           # Event menus append the island's own actions; without this type the
           # compact target stops before those calendar contracts run.
           + declaration("Sources/Vorssaint/UI/Notch/NotchComponents.swift", "struct NotchIslandContextMenu:")
+          # The row's Join opens apps and folds the island; the row only places it.
+          + "struct NotchMeetingJoinButton: View {\nlet meeting: NotchMeetingLink\nlet text: NotchCalendarStrings\n"
+          + "let viewEvent: () -> Void\nvar body: some View { EmptyView() }\n}\n"
           + declaration("Sources/Vorssaint/UI/Notch/NotchComponents.swift", "struct NotchRail<")
           + declaration("Sources/Vorssaint/UI/PlainTextEditor.swift", "struct PlainTextEditor:")
               .replace("        private func moveLine(", "        func moveLine(", 1)
