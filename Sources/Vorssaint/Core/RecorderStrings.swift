@@ -381,7 +381,7 @@ extension RecorderFeatureStrings {
         qualityBalancedHint: "kwaliteit en snelheid",
         qualityHighHint: "nadruk op details",
         qualityCaption: "Geldt alleen voor video’s die je vanuit de editor exporteert.",
-        resolutionLabel: "Grootte",
+        resolutionLabel: "Formaat",
         resolutionOriginal: "Origineel",
         frameRateLabel: "Beelden per seconde",
         frameRateFormat: "%d fps",
