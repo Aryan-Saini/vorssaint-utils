@@ -482,6 +482,12 @@ enum NotchHoverTests {
             for handler in Array(NSEvent.global.values) { handler(NSEvent()) }
             suite.expect(NSEvent.global.isEmpty && NSEvent.local.isEmpty,
                    "the first move after the hover-opened island closed releases the pointer observers")
+            let carded = fixture(physical: physical)
+            carded.hover(true)
+            carded.calendarHeadsUp = true
+            DispatchQueue.main.advance(0.26)
+            suite.expect(carded.openings == 0 && !carded.peeking && carded.calendarHeadsUp,
+                         "a hover already waiting when the calendar card appears does not replace the card")
         }
         // A dialog keeps hover from opening the closed island, not a menu bar
         // item under it from taking its place when the pointer reaches it.
