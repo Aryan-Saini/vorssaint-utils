@@ -4158,11 +4158,11 @@ enum NotchTests {
         suite.expect(!alone.announces && joined.announces && !again.announces
                      && NotchCalendarSupport.headsUp(all, announced: joined.starts, now: now).announces,
                      "the island opens when a start joins another countdown, once per start, never for one alone")
-        let zoom = URL(string: "https://us02web.zoom.us/j/81234567890?pwd=abc123")!
-        let teams = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d"
+        let callZoom = URL(string: "https://us02web.zoom.us/j/81234567890?pwd=abc123")!
+        let callTeams = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d"
         let notes = "<p>Agenda: https://docs.google.com/document/d/1 then <a href=\"https://meet.google.com/abc-defg-hij\">join</a></p>"
-        suite.expect(NotchMeetingLink.find(url: zoom, location: teams, notes: notes)?.platform == .zoom
-                     && NotchMeetingLink.find(url: nil, location: teams, notes: notes)?.platform == .teams
+        suite.expect(NotchMeetingLink.find(url: callZoom, location: callTeams, notes: notes)?.platform == .zoom
+                     && NotchMeetingLink.find(url: nil, location: callTeams, notes: notes)?.platform == .teams
                      && NotchMeetingLink.find(url: nil, location: "Room 4", notes: notes)?.url.absoluteString
                      == "https://meet.google.com/abc-defg-hij",
                      "a call link is found in the event's URL, then its location, then its notes, past other links")
@@ -4190,15 +4190,15 @@ enum NotchTests {
             "zoommtg://us02web.zoom.us/join?action=join&confno=81234567890&pwd=abc123")!)
         let nativeTeams = NotchMeetingLink(platform: .teams, url: URL(string:
             "msteams:/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d")!)
-        suite.expect(nativeZoom.webURL == zoom && nativeTeams.webURL?.absoluteString == teams
-                     && NotchMeetingLink(platform: .zoom, url: zoom).webURL == zoom,
+        suite.expect(nativeZoom.webURL == callZoom && nativeTeams.webURL?.absoluteString == callTeams
+                     && NotchMeetingLink(platform: .zoom, url: callZoom).webURL == callZoom,
                      "a native Zoom or Teams link opens its web meeting in a browser; a web link opens itself")
         let safelink = "https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Fcompany.webex.com%2Fmeet%2Fkrista&data=1"
         suite.expect(NotchMeetingLink.find(url: nil, location: "", notes: "Join: " + safelink)?.url.absoluteString
                      == "https://company.webex.com/meet/krista",
                      "a link wrapped by Outlook's safe links is unwrapped to its call")
-        let zoomLink = NotchMeetingLink(platform: .zoom, url: zoom)
-        let teamsLink = NotchMeetingLink(platform: .teams, url: URL(string: teams)!)
+        let zoomLink = NotchMeetingLink(platform: .zoom, url: callZoom)
+        let teamsLink = NotchMeetingLink(platform: .teams, url: URL(string: callTeams)!)
         suite.expect(zoomLink.nativeURL?.absoluteString == "zoommtg://us02web.zoom.us/join?action=join&confno=81234567890&pwd=abc123"
                      && teamsLink.nativeURL?.absoluteString.hasPrefix("msteams:/l/meetup-join/19%3ameeting_x%40thread.v2/0?") == true
                      && NotchMeetingLink(platform: .meet, url: URL(string: "https://meet.google.com/abc-defg-hij")!).nativeURL == nil,
