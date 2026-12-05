@@ -385,8 +385,9 @@ def main():
                                    "    static func saveDestination(",
                                    "    private static func fileName("])
           + "}\n")
-    write("ScreenshotClipboard.swift", "import AppKit\nextension ScreenshotClipboardTests {\n"
+    write("ScreenshotClipboard.swift", "import AppKit\nimport os\nextension ScreenshotClipboardTests {\n"
           + "final class Editor: State {\n"
+          + "    private static let log = Logger(subsystem: \"vorssaint-tests\", category: \"screenshot-editor\")\n"
           + "".join(declaration(editor, prefix).replace(
               "ScreenshotSupport.copiedFilesDirectory()", "ScreenshotClipboardTests.copyDirectory")
               for prefix in [
