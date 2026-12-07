@@ -2611,7 +2611,8 @@ final class NotchService: ObservableObject {
 
     /// The card under the closed island: the events counting down, each with
     /// its clock and Join, and nothing else of the island. It takes no focus,
-    /// and folds after `calendarHeadsUpDuration` unless the pointer is on it.
+    /// and folds after `calendarHeadsUpDuration` unless the pointer is on it,
+    /// or at once when clicked anywhere but Join.
     /// Never interrupts an open island or a capture. Over a full-screen app it
     /// shows only when the person asked for that; otherwise it waits.
     private func showCalendarHeadsUp() {
@@ -2649,7 +2650,8 @@ final class NotchService: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    private func endCalendarHeadsUp() {
+    /// Folds the heads-up card now. A click on the card calls this too.
+    func endCalendarHeadsUp() {
         calendarHeadsUpWork?.cancel(); calendarHeadsUpWork = nil
         guard calendarHeadsUp else { return }
         mutatePresentation(transitionContent: .dismiss) { calendarHeadsUp = false }
