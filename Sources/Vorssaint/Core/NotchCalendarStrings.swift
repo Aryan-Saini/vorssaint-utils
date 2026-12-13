@@ -148,6 +148,8 @@ extension FeatureStrings {
             calendars: "Getoonde agenda’s",
             then: "daarna",
             together: "Beginnen tegelijk",
+            copyLink: "Kopieer link",
+            openInBrowser: "Open in browser",
             announceInFullscreen: "Aankondigen in volledig scherm",
             announceInFullscreenHint: "Toon agendameldingen ook boven een app in volledig scherm. Anders wachten ze tot je het volledige scherm verlaat.")
         case .ptBR: return NotchCalendarStrings(
