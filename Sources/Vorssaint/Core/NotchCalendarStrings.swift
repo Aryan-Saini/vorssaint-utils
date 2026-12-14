@@ -277,6 +277,8 @@ extension FeatureStrings {
             calendars: "Calendaris visibles",
             then: "després",
             together: "Comencen alhora",
+            copyLink: "Copia l’enllaç",
+            openInBrowser: "Obre al navegador",
             announceInFullscreen: "Avisa a pantalla completa",
             announceInFullscreenHint: "Mostra els avisos del calendari fins i tot sobre una app a pantalla completa. Si no, esperen que surtis de la pantalla completa.")
         case .sk: return NotchCalendarStrings(
@@ -361,6 +363,8 @@ extension FeatureStrings {
             calendars: "Zobrazené kalendáře",
             then: "potom",
             together: "Začínají současně",
+            copyLink: "Kopírovat odkaz",
+            openInBrowser: "Otevřít v prohlížeči",
             announceInFullscreen: "Oznamovat na celé obrazovce",
             announceInFullscreenHint: "Zobrazí upozornění kalendáře i nad aplikací na celé obrazovce. Jinak počkají, dokud celou obrazovku neopustíte.")
         case .de: return NotchCalendarStrings(
