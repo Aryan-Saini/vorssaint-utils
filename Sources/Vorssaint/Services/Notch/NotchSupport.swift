@@ -1339,8 +1339,8 @@ enum NotchControlSetupRequirement: Equatable {
 }
 
 enum NotchControlItem: String, CaseIterable, Identifiable {
-    case volume, brightness, keyboardLight, music, mixer, keepAwake, timer, calendar, microphone, screenshot, recording, speedTest, panel, commandBar, scratchpad, desktopIcons
-    static let defaultHidden = "keyboardLight,microphone,screenshot,recording,speedTest,panel,commandBar,scratchpad,desktopIcons"
+    case volume, brightness, keyboardLight, music, mixer, keepAwake, timer, calendar, microphone, screenshot, recording, speedTest, panel, commandBar, scratchpad, desktopIcons, mangaGlide
+    static let defaultHidden = "keyboardLight,microphone,screenshot,recording,speedTest,panel,commandBar,scratchpad,desktopIcons,mangaGlide"
     var id: String { rawValue }
 
     /// A level draws as a slider in the card row; everything else is a tile.
@@ -1368,6 +1368,7 @@ enum NotchControlItem: String, CaseIterable, Identifiable {
         case .commandBar: return "command"
         case .scratchpad: return "note.text"
         case .desktopIcons: return "desktopcomputer"
+        case .mangaGlide: return "book.pages"
         case .music: return NotchModule.music.symbol
         case .timer: return NotchModule.timer.symbol
         case .calendar: return NotchModule.calendar.symbol
@@ -1385,7 +1386,7 @@ enum NotchControlItem: String, CaseIterable, Identifiable {
         case .commandBar: return .feature(.commandBar)
         case .scratchpad: return .feature(.scratchpad)
         case .desktopIcons: return .feature(.quickToggles)
-        case .panel: return .none
+        case .panel, .mangaGlide: return .none
         case .mixer: return .page(.mixer, feature: .mixer)
         case .speedTest: return .page(.system, feature: .monitorNetwork)
         case .music: return .page(.music, feature: nil)
@@ -1408,7 +1409,7 @@ enum NotchControlItem: String, CaseIterable, Identifiable {
         case .commandBar: return AppFeature.commandBar.isAvailable(in: defaults)
         case .scratchpad: return AppFeature.scratchpad.isAvailable(in: defaults)
         case .desktopIcons: return AppFeature.quickToggles.isAvailable(in: defaults)
-        case .panel: return true
+        case .panel, .mangaGlide: return true
         case .music: return NotchSupport.modules(in: defaults).contains(.music)
         case .timer: return NotchSupport.modules(in: defaults).contains(.timer)
         case .calendar: return NotchSupport.modules(in: defaults).contains(.calendar)
