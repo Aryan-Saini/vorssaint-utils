@@ -111,6 +111,7 @@ struct NotchControlsView: View {
         case .scratchpad:
             NotchActionTile(symbol: item.symbol, title: item.title(l10n), action: service.openScratchpad)
         case .desktopIcons: NotchDesktopIconsButton()
+        case .mangaGlide: NotchMangaGlideButton()
         case .timer: NotchTimerTile(service: service)
         case .calendar: NotchCalendarTile(service: service)
         case .volume, .brightness, .keyboardLight, .music: EmptyView()
@@ -134,6 +135,7 @@ extension NotchControlItem {
         case .commandBar: return FeatureStrings.commandBar(l10n.language).pageTitle
         case .scratchpad: return FeatureStrings.scratchpad(l10n.language).pageTitle
         case .desktopIcons: return FeatureStrings.quickToggles(l10n.language).desktopIconsHide
+        case .mangaGlide: return "Manga Glide" // fork-only, a product name in every language
         case .music: return NotchModule.music.title(l10n.language)
         case .timer: return NotchModule.timer.title(l10n.language)
         case .calendar: return NotchModule.calendar.title(l10n.language)
@@ -632,6 +634,18 @@ private struct NotchDesktopIconsButton: View {
         NotchActionTile(symbol: NotchControlItem.desktopIcons.symbol,
                         title: shown ? strings.desktopIconsHide : strings.desktopIconsShow,
                         active: !shown, action: toggles.toggleDesktopIcons)
+    }
+}
+
+/// Fork-only: turns the Manga Glide voice listener on or off. Lit while it listens; the
+/// hourglass shows while the speech model loads.
+private struct NotchMangaGlideButton: View {
+    @ObservedObject private var glide = MangaGlideService.shared
+    var body: some View {
+        NotchActionTile(symbol: glide.state == .starting ? "hourglass" : NotchControlItem.mangaGlide.symbol,
+                        title: "Manga Glide",
+                        active: glide.state != .off, action: glide.toggle)
+            .onAppear(perform: glide.refresh)
     }
 }
 

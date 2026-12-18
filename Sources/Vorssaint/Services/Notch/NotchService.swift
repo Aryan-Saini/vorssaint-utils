@@ -2142,6 +2142,7 @@ final class NotchService: ObservableObject {
             case .commandBar: perform { CommandBarService.shared.show() }
             case .scratchpad: openScratchpad()
             case .desktopIcons: QuickTogglesService.shared.toggleDesktopIcons()
+            case .mangaGlide: MangaGlideService.shared.toggle()
             case .volume, .brightness, .keyboardLight: select(.controls)
             }
         }
