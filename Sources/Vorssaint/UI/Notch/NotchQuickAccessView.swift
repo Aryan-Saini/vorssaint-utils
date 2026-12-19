@@ -69,6 +69,7 @@ struct NotchQuickAccessView: View {
     @ObservedObject private var awake = KeepAwakeManager.shared
     @ObservedObject private var microphone = MicMuteService.shared
     @ObservedObject private var recorder = ScreenRecorderService.shared
+    @ObservedObject private var glide = MangaGlideService.shared // fork-only
     @AppStorage(DefaultsKey.notchLiquidGlassEnabled) private var glass = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -105,6 +106,7 @@ struct NotchQuickAccessView: View {
         .tint(.white)
         .allowsHitTesting(motion.interactive)
         .accessibilityHidden(!motion.interactive)
+        .onAppear(perform: glide.refresh) // fork-only: shows a listener started elsewhere as on
     }
 
     private func bubble(_ button: NotchQuickButton) -> some View {
@@ -116,6 +118,7 @@ struct NotchQuickAccessView: View {
             if action == .control(.keepAwake) { return awake.isActive }
             if action == .control(.microphone) { return microphone.isMuted }
             if action == .control(.recording) { return recorder.isRecording }
+            if action == .control(.mangaGlide) { return glide.state != .off } // fork-only
             if case .module(let module) = action {
                 return !service.showingSections && !service.showingAppPanel && service.selected == module
             }
@@ -133,21 +136,27 @@ struct NotchQuickAccessView: View {
             symbol = microphone.controlSymbol
         case .control(.keepAwake) where awake.isActive: symbol = "cup.and.saucer.fill"
         case .control(.recording) where recorder.isRecording: symbol = "stop.circle.fill"
+        // Fork-only: filled while listening, an hourglass while the speech model loads.
+        case .control(.mangaGlide) where glide.state == .starting: symbol = "hourglass"
+        case .control(.mangaGlide) where glide.state == .on: symbol = "book.pages.fill"
         default: break
         }
         let title = isBack ? l10n.s.obBack : button.label.isEmpty ? actionTitle : button.label
         let warning = action == .control(.microphone) ? microphone.warning?.message : nil
+        // Fork-only: Manga Glide is a white circle while it listens, black while it is off.
+        let lit = action == .control(.mangaGlide) && glide.state == .on
         return Button {
             service.activateQuickAction(action)
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(lit ? Color.black : Color.white)
                 .frame(width: NotchQuickAccessLayout.diameter, height: NotchQuickAccessLayout.diameter)
                 // In glass the drop beneath carries the island's shade, which
                 // the window server does not count as the window's own pixels:
                 // a faint fill keeps the whole circle from passing clicks to
                 // the app behind, not just the glyph.
-                .background(followsGlass ? Color.black.opacity(0.02) : Color.black, in: Circle())
+                .background(lit ? Color.white : followsGlass ? Color.black.opacity(0.02) : Color.black, in: Circle())
                 .overlay {
                     Circle().strokeBorder(.white.opacity(selected || contrast == .increased ? 0.6 : 0.16), lineWidth: 0.75)
                         .allowsHitTesting(false)
